@@ -29,6 +29,14 @@ class AlumnosView(generics.CreateAPIView):
             return [permissions.IsAuthenticated()]
         return []  # POST no requiere autenticación
 
+    #Obtener un alumno específico por su ID
+    def get(self, request, *args, **kwargs):
+        alumno = Alumnos.objects.filter(id=request.GET.get("id"), user__is_active=True).first()
+        if not alumno:
+            return Response({"message":"Alumno no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        serializer = AlumnoSerializer(alumno)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
     #Registrar nuevo usuario alumno
     @transaction.atomic
     def post(self, request, *args, **kwargs):
@@ -69,3 +77,43 @@ class AlumnosView(generics.CreateAPIView):
                                             ocupacion= request.data.get("ocupacion"))
             return Response({"Alumno creado con ID= ": alumno.id }, 201)
         return Response(user.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    #Actualizar datos de un alumno
+    @transaction.atomic
+    def put(self, request, *args, **kwargs):
+        alumno = Alumnos.objects.filter(id=request.data.get("id"), user__is_active=True).first()
+        if not alumno:
+            return Response({"message":"Alumno no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            fecha_nacimiento = a_fecha(request.data.get("fecha_nacimiento"))
+        except ValueError as e:
+            return Response({"message": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+        user = alumno.user
+        user.first_name = request.data.get("first_name")
+        user.last_name = request.data.get("last_name")
+        user.save()
+
+        alumno.matricula = request.data.get("matricula")
+        alumno.curp = mayusculas(request.data.get("curp"))
+        alumno.rfc = mayusculas(request.data.get("rfc"))
+        alumno.fecha_nacimiento = fecha_nacimiento
+        alumno.edad = request.data.get("edad")
+        alumno.telefono = request.data.get("telefono")
+        alumno.ocupacion = request.data.get("ocupacion")
+        alumno.save()
+
+        return Response({"message":"Alumno actualizado correctamente"}, status=status.HTTP_200_OK)
+
+    # Eliminar alumno físicamente (DELETE)
+    @transaction.atomic
+    def delete(self, request, *args, **kwargs):
+        alumno = Alumnos.objects.filter(id=request.GET.get("id")).first()
+        if not alumno:
+            return Response({"message": "Alumno no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            alumno.user.delete()
+            return Response({"details": "Alumno eliminado"}, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({"details": "Algo pasó al eliminar"}, status=status.HTTP_400_BAD_REQUEST)

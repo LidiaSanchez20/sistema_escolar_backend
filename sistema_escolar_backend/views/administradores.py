@@ -29,6 +29,14 @@ class AdminView(generics.CreateAPIView):
             return [permissions.IsAuthenticated()]
         return []  # POST no requiere autenticación
 
+    #Obtener un administrador por su ID
+    def get(self, request, *args, **kwargs):
+        admin = Administradores.objects.filter(id=request.GET.get("id"), user__is_active=True).first()
+        if not admin:
+            return Response({"message":"Administrador no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        serializer = AdminSerializer(admin)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+    
     #Registrar nuevo usuario
     @transaction.atomic
     def post(self, request, *args, **kwargs):
@@ -75,3 +83,40 @@ class AdminView(generics.CreateAPIView):
             return Response({"Administrador creado correctamente": admin.id }, 201)
 
         return Response(user.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    #Actualizar datos del administrador
+    @transaction.atomic
+    def put(self, request, *args, **kwargs):
+        admin = Administradores.objects.filter(id=request.data.get("id"), user__is_active=True).first()
+        if not admin:
+            return Response({"message":"Administrador no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+
+        user = admin.user
+        #Actualizar los campos del usuario
+        user.first_name = request.data.get("first_name")
+        user.last_name = request.data.get("last_name")
+        user.save()
+
+        #Actualizar los campos del administrador
+        admin.clave_admin = request.data.get("clave_admin")
+        admin.telefono = request.data.get("telefono")
+        admin.rfc = mayusculas(request.data.get("rfc"))
+        admin.edad = request.data.get("edad")
+        admin.ocupacion = request.data.get("ocupacion")
+        admin.save()
+
+        return Response({"message":"Administrador actualizado correctamente"}, status=status.HTTP_200_OK)
+
+    # Eliminar administrador desactivando el usuario (is_active = False)
+    @transaction.atomic
+    def delete(self, request, *args, **kwargs):
+        admin = Administradores.objects.filter(id=request.GET.get("id")).first()
+        if not admin:
+            return Response({"message": "Administrador no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            user = admin.user
+            user.is_active = False
+            user.save()
+            return Response({"details": "Administrador desactivado"}, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({"details": "Algo pasó al eliminar"}, status=status.HTTP_400_BAD_REQUEST)
