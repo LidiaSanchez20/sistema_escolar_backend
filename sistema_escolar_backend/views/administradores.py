@@ -120,3 +120,18 @@ class AdminView(generics.CreateAPIView):
             return Response({"details": "Administrador desactivado"}, status=status.HTTP_200_OK)
         except Exception as e:
             return Response({"details": "Algo pasó al eliminar"}, status=status.HTTP_400_BAD_REQUEST)
+
+class TotalUsers(generics.CreateAPIView):
+    permission_classes = (permissions.IsAuthenticated,)
+    def get(self, request, *args, **kwargs):
+        total_admins = Administradores.objects.filter(user__is_active=True).count()
+        total_maestros = Maestros.objects.filter(user__is_active=True).count()
+        total_alumnos = Alumnos.objects.filter(user__is_active=True).count()
+        try:
+            return Response({
+                "total_admins": total_admins,
+                "total_maestros": total_maestros,
+                "total_alumnos": total_alumnos
+            }, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({"details": "Error al obtener el total de usuarios"}, status=status.HTTP_400_BAD_REQUEST)

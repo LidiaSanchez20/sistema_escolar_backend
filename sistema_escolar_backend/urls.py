@@ -25,8 +25,8 @@ urlpatterns = [
         path('maestros/', maestros.MaestrosView.as_view()),
     #Maestro Data
         path('lista-maestros/', maestros.MaestrosAll.as_view()),
-    # #Total Users
-    #     path('total-usuarios/', administradores.TotalUsers.as_view()),
+    #Total Users
+        path('total-usuarios/', administradores.TotalUsers.as_view()),
     #Login
         path('login/', auth.CustomAuthToken.as_view()),
     #Logout
